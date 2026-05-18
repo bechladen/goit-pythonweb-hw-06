@@ -5,7 +5,7 @@ import random
 from datetime import datetime, timedelta, timezone
 
 from faker import Faker
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, text
 
 from app.db import SessionLocal
 from app.models import Grade, Group, Student, Subject, Teacher
@@ -29,13 +29,25 @@ def seed() -> None:
     max_grades_per_student = int(os.getenv("SEED_MAX_GRADES_PER_STUDENT", "20"))
 
     with SessionLocal() as session:
-        # Скидання даних (важливий порядок через зовнішні ключі).
-        session.execute(delete(Grade))
-        session.execute(delete(Subject))
-        session.execute(delete(Student))
-        session.execute(delete(Teacher))
-        session.execute(delete(Group))
-        session.commit()
+        # Скидання даних.
+        # Для Postgres краще TRUNCATE ... RESTART IDENTITY, щоб після seed ID знову починалися з 1
+        # (і можна було тестувати команди з teacher_id=1, student_id=1 тощо).
+        if session.bind and session.bind.dialect.name == "postgresql":
+            session.execute(
+                text(
+                    "TRUNCATE TABLE grades, subjects, students, teachers, groups "
+                    "RESTART IDENTITY CASCADE"
+                )
+            )
+            session.commit()
+        else:
+            # Фолбек для інших БД (без скидання sequence/identity).
+            session.execute(delete(Grade))
+            session.execute(delete(Subject))
+            session.execute(delete(Student))
+            session.execute(delete(Teacher))
+            session.execute(delete(Group))
+            session.commit()
 
         groups = [Group(name=f"GR-{i+1}") for i in range(groups_n)]
         session.add_all(groups)

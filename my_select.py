@@ -130,6 +130,43 @@ def select_10(session: Session, student_id: int, teacher_id: int):
     return session.execute(stmt).mappings().all()
 
 
+def select_11(session: Session, teacher_id: int, student_id: int):
+    """Середній бал, який певний викладач ставить певному студентові."""
+    stmt = (
+        select(func.round(func.avg(Grade.value), 2).label("avg_grade"))
+        .join(Subject, Subject.id == Grade.subject_id)
+        .where(Subject.teacher_id == teacher_id, Grade.student_id == student_id)
+    )
+    return session.execute(stmt).scalar_one()
+
+
+def select_12(session: Session, group_id: int, subject_id: int):
+    """Оцінки студентів у групі з предмета на останньому занятті (за останньою датою)."""
+    last_dt_subq = (
+        select(func.max(Grade.created_at))
+        .join(Student, Student.id == Grade.student_id)
+        .where(Student.group_id == group_id, Grade.subject_id == subject_id)
+        .scalar_subquery()
+    )
+
+    stmt = (
+        select(
+            Student.id.label("student_id"),
+            Student.full_name,
+            Grade.value,
+            Grade.created_at,
+        )
+        .join(Grade, Grade.student_id == Student.id)
+        .where(
+            Student.group_id == group_id,
+            Grade.subject_id == subject_id,
+            Grade.created_at == last_dt_subq,
+        )
+        .order_by(Student.full_name)
+    )
+    return session.execute(stmt).mappings().all()
+
+
 def _pick_any_ids(session: Session) -> tuple[int, int, int]:
     student_id = session.scalar(select(Student.id).order_by(func.random()).limit(1))
     group_id = session.scalar(select(Group.id).order_by(func.random()).limit(1))
@@ -161,4 +198,6 @@ if __name__ == "__main__":
         print("8)", select_8(session, teacher_id=teacher_id))
         print("9)", select_9(session, student_id=student_id))
         print("10)", select_10(session, student_id=student_id, teacher_id=teacher_id))
+        print("11)", select_11(session, teacher_id=teacher_id, student_id=student_id))
+        print("12)", select_12(session, group_id=group_id, subject_id=subject_id))
 
