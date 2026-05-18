@@ -1,0 +1,26 @@
+[tool.poetry]
+name = "hw3-sqlalchemy-postgres"
+version = "0.1.0"
+description = "Neoversity HW3: Postgres + SQLAlchemy + Alembic + Faker"
+authors = ["Your Name <you@example.com>"]
+readme = "README.md"
+package-mode = false
+
+[tool.poetry.dependencies]
+python = "^3.12"
+sqlalchemy = "^2.0.43"
+psycopg = {version = "^3.2.10", extras = ["binary"]}
+alembic = "^1.16.2"
+faker = "^37.6.0"
+
+[tool.poetry.group.dev.dependencies]
+ruff = "^0.12.2"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
